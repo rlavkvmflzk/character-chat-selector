@@ -1,0 +1,192 @@
+[data-ccs-system].ccs-decorated {
+    border-color: var(--ccs-border) !important;
+}
+
+[data-ccs-system].ccs-decorated > .message-header:has(> ccs-chat-portrait):not(.with-image) {
+    align-items: center;
+}
+
+[data-ccs-system].ccs-decorated > .message-header:not(.with-image) > .message-sender {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.ccs-prose > .message-content > p:first-child {
+    margin-block-start: 0;
+}
+
+.ccs-prose > .message-content > p:last-child {
+    margin-block-end: 0;
+}
+
+ccs-chat-portrait {
+    --ccs-pad: 1px;
+    --ccs-radius: 15%;
+    position: relative;
+    display: inline-flex;
+    box-sizing: border-box;
+    flex: 0 0 var(--ccs-size);
+    width: var(--ccs-size);
+    height: var(--ccs-size);
+    margin-inline-end: 8px;
+    border: var(--ccs-pad) solid var(--ccs-primary);
+    border-radius: var(--ccs-radius);
+    vertical-align: middle;
+}
+
+ccs-chat-portrait[role="button"] {
+    cursor: pointer;
+}
+
+ccs-chat-portrait[role="button"]:is(:hover, :focus-visible) {
+    outline: 2px solid var(--ccs-primary);
+    outline-offset: 1px;
+}
+
+ccs-chat-portrait[data-border="none"] {
+    --ccs-pad: 0px;
+    --ccs-radius: 0;
+}
+
+ccs-chat-portrait[data-border="square"] {
+    --ccs-pad: 2px;
+    --ccs-radius: 1px;
+}
+
+ccs-chat-portrait[data-border="circle"] {
+    --ccs-pad: 2px;
+    --ccs-radius: 50%;
+}
+
+ccs-chat-portrait[data-border="minimalist"] {
+    --ccs-pad: 2px;
+    --ccs-radius: 1px;
+    box-shadow: 3px 3px 0 var(--ccs-secondary);
+}
+
+ccs-chat-portrait[data-border="cyber"] {
+    --ccs-pad: 3px;
+    --ccs-radius: 0;
+    --ccs-mask: polygon(0 14%, 14% 0, 86% 0, 100% 14%, 100% 86%, 86% 100%, 14% 100%, 0 86%);
+    clip-path: var(--ccs-mask);
+}
+
+ccs-chat-portrait > .ccs-face {
+    display: block;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: inherit;
+    background: center / cover no-repeat;
+    clip-path: var(--ccs-mask, none);
+    pointer-events: none;
+}
+
+ccs-chat-portrait > .ccs-face > video {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin: 0;
+}
+
+ccs-chat-portrait > .ccs-face::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, #e50000, #e50000cc var(--ccs-damage, 0%), transparent calc(var(--ccs-damage, 0%) + 10%));
+    opacity: var(--ccs-tint, 0);
+    transition: opacity 160ms ease;
+}
+
+ccs-chat-portrait.ccs-energy {
+    --ccs-pad: 3px;
+}
+
+ccs-chat-portrait.ccs-energized {
+    box-shadow: 0 0 var(--ccs-strength) var(--ccs-glow);
+}
+
+ccs-chat-portrait:has(> .ccs-ring) {
+    border: 0;
+    padding: var(--ccs-pad);
+}
+
+ccs-chat-portrait > .ccs-ring {
+    position: absolute;
+    inset: 0;
+    padding: var(--ccs-pad);
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    background: linear-gradient(140deg, var(--ccs-primary) 15%, var(--ccs-secondary) 85%);
+}
+
+ccs-chat-portrait[data-border="cyber"] > .ccs-ring {
+    --ccs-end: calc(100% - var(--ccs-pad));
+    --ccs-cut: calc(var(--ccs-pad) + (var(--ccs-size) - 2 * var(--ccs-pad)) * 0.14);
+    --ccs-far: calc(100% - var(--ccs-cut));
+    mask: none;
+    clip-path: polygon(evenodd,
+        0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+        var(--ccs-pad) var(--ccs-cut), var(--ccs-cut) var(--ccs-pad), var(--ccs-far) var(--ccs-pad),
+        var(--ccs-end) var(--ccs-cut), var(--ccs-end) var(--ccs-far), var(--ccs-far) var(--ccs-end),
+        var(--ccs-cut) var(--ccs-end), var(--ccs-pad) var(--ccs-far), var(--ccs-pad) var(--ccs-cut));
+}
+
+ccs-chat-portrait.ccs-energy > .ccs-ring::before {
+    content: "";
+    position: absolute;
+    inset: -25%;
+    background: conic-gradient(var(--ccs-primary), var(--ccs-secondary) 55%, var(--ccs-glow) 83%, white 94%, var(--ccs-primary));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    ccs-chat-portrait.ccs-energized > .ccs-ring::before {
+        animation: ccs-portrait-spin 1.75s linear infinite;
+    }
+}
+
+@keyframes ccs-portrait-spin {
+    to { transform: rotate(1turn); }
+}
+
+[data-ccs-system="dnd5e"].ccs-hide-original > .message-header .message-sender > a.avatar:not(:has(> ccs-chat-portrait)),
+[data-ccs-system="dnd5e"] > .message-header .message-sender > a.avatar:has(> ccs-chat-portrait) > :is(img, video),
+[data-ccs-system="wfrp4e"]:is(.ccs-decorated, .ccs-hide-original) > .message-header > .message-token,
+:is([data-ccs-system="pf2e"], [data-ccs-system="sf2e"]).ccs-decorated > .message-header.with-image > .portrait {
+    display: none !important;
+}
+
+[data-ccs-system="dnd5e"] > .message-header .message-sender > a.avatar:has(> ccs-chat-portrait) {
+    width: var(--ccs-avatar-size) !important;
+    height: var(--ccs-avatar-size) !important;
+    flex: none;
+    background: transparent;
+}
+
+[data-ccs-system="dnd5e"].ccs-prose > .message-header .message-sender > a.avatar:has(> ccs-chat-portrait) {
+    align-self: flex-end;
+}
+
+[data-ccs-system="dnd5e"] > .message-header .message-sender > a.avatar > ccs-chat-portrait {
+    margin-inline-end: 0;
+}
+
+:is([data-ccs-system="pf2e"], [data-ccs-system="sf2e"]).ccs-decorated > .message-header.with-image {
+    grid-template-columns: max(2.75rem, calc(var(--ccs-avatar-size) + 6px)) 1fr min-content;
+    grid-template-rows: max(1.375rem, calc(var(--ccs-avatar-size) / 2)) max(1.125rem, calc(var(--ccs-avatar-size) / 2)) var(--space-4, 4px) min-content 1fr;
+}
+
+:is([data-ccs-system="pf2e"], [data-ccs-system="sf2e"]) > .message-header.with-image > ccs-chat-portrait {
+    grid-area: img;
+    margin-inline-end: 0;
+    align-self: center;
+}

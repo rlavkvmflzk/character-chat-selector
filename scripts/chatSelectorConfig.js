@@ -188,6 +188,7 @@ export class ChatSelectorConfig extends HandlebarsApplicationMixin(ApplicationV2
         // 클래스 재설정
         previewContainer.className = `ccs-preview-portrait chat-portrait-container portrait-${borderStyle}`;
         if (formData.useGlowEffect) previewContainer.classList.add('animated-glow');
+        ChatSelector._setEnergyLayers(previewContainer, !!formData.useGlowEffect);
 
         // 2. 채팅 메시지 테두리 적용
         if (previewMsg) {

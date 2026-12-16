@@ -4,6 +4,8 @@
  */
 export class ChatScrollKeeper {
     static BOTTOM_THRESHOLD = 24;
+    static WHEEL_HOLD_MS = 250;
+    static SETTLE_MS = 250;
     static states = new WeakMap();
     static initialized = false;
 
@@ -44,8 +46,17 @@ export class ChatScrollKeeper {
             userDetached: !sticky,
             destroyed: false,
             adjusting: false,
+            movedAt: -Infinity,
+            contentChanged: false,
+            contentRaf: 0,
             raf: 0,
             releaseRaf: 0,
+            wheelHoldTimer: 0,
+            wheelHoldTop: 0,
+            pointerHeld: false,
+            scrollbarHeld: false,
+            pointerStartTop: 0,
+            pointerStartSticky: false,
             previousScrollHeight: scroller.scrollHeight,
             previousClientHeight: scroller.clientHeight,
             previousScrollTop: scroller.scrollTop
@@ -63,38 +74,143 @@ export class ChatScrollKeeper {
             state.raf = 0;
         };
 
-        const onWheel = (event) => {
-            if (state.destroyed) return;
-            if (event.deltaY >= 0) return;
-            state.sticky = false;
+        // 따라가는 동안 브라우저의 스크롤 앵커링이 위치를 올리면 사용자가 올린 것과 구별되지 않으므로 끈다.
+        // 누르고 있는 동안은 고정하지 않으므로 앵커링이 보던 자리를 지키게 둔다.
+        const syncAnchoring = () => {
+            const anchoring = state.sticky && !state.pointerHeld ? "none" : "";
+            if (scroller.style.overflowAnchor !== anchoring) scroller.style.overflowAnchor = anchoring;
+        };
+
+        const setSticky = (value) => {
+            state.sticky = value;
+            syncAnchoring();
+        };
+
+        const follow = () => {
+            setSticky(true);
+            state.userDetached = false;
+        };
+
+        const detachFromBottom = () => {
+            setSticky(false);
             state.userDetached = true;
             cancelScheduledPin();
+        };
+
+        // 높이가 바뀌어 생긴 스크롤 이벤트는 다음 장면에 오기도 해서 두 장면 동안 표시해 둔다.
+        const markContentChanged = () => {
+            state.contentChanged = true;
+            if (state.contentRaf) cancelAnimationFrame(state.contentRaf);
+            state.contentRaf = requestAnimationFrame(() => {
+                state.contentRaf = requestAnimationFrame(() => {
+                    state.contentRaf = 0;
+                    state.contentChanged = false;
+                });
+            });
+        };
+
+        const endWheelHold = () => {
+            if (!state.wheelHoldTimer) return;
+            clearTimeout(state.wheelHoldTimer);
+            state.wheelHoldTimer = 0;
+        };
+
+        const movedUpSinceWheel = () => scroller.scrollTop < state.wheelHoldTop - 1
+            && this.distanceFromBottom(scroller) > 1;
+
+        const onWheel = (event) => {
+            if (state.destroyed || event.ctrlKey || !event.deltaY) return;
+            state.movedAt = performance.now();
+
+            if (event.deltaY > 0) {
+                if (state.userDetached && this.isNearBottom(scroller)) {
+                    follow();
+                    schedulePin();
+                }
+                return;
+            }
+
+            if (!state.sticky) return;
+
+            // 휠을 올려도 로그가 안 움직이는 경우가 있어, 실제로 올라갔는지 확인될 때까지 고정만 미룬다.
+            if (state.wheelHoldTimer) clearTimeout(state.wheelHoldTimer);
+            else state.wheelHoldTop = scroller.scrollTop;
+            cancelScheduledPin();
+            state.wheelHoldTimer = setTimeout(() => {
+                state.wheelHoldTimer = 0;
+                if (state.destroyed) return;
+                if (movedUpSinceWheel()) detachFromBottom();
+                else schedulePin();
+            }, this.WHEEL_HOLD_MS);
         };
 
         const onScroll = () => {
             if (state.destroyed) return;
             if (state.adjusting) return;
+            state.movedAt = performance.now();
 
+            const top = scroller.scrollTop;
             const distance = this.distanceFromBottom(scroller);
-            const movedUp = scroller.scrollTop < state.previousScrollTop - 1;
+            const movedUp = top < state.previousScrollTop - 1
+                || (state.wheelHoldTimer !== 0 && top < state.wheelHoldTop - 1);
+            const movedDown = top > state.previousScrollTop + 1;
+            const movedByContent = state.contentChanged && !state.wheelHoldTimer && !state.scrollbarHeld;
 
             if (distance <= 1) {
-                state.sticky = true;
-                state.userDetached = false;
-            } else if (movedUp) {
-                state.sticky = false;
-                state.userDetached = true;
+                follow();
+            } else if (movedUp && state.sticky && movedByContent) {
                 cancelScheduledPin();
-            } else if (!state.userDetached && distance <= this.BOTTOM_THRESHOLD) {
-                state.sticky = true;
+                pinToBottom();
+            } else if (movedUp) {
+                endWheelHold();
+                detachFromBottom();
+            } else if (distance <= this.BOTTOM_THRESHOLD) {
+                if (!state.userDetached) {
+                    setSticky(true);
+                } else if (movedDown && !state.pointerHeld) {
+                    follow();
+                    schedulePin();
+                }
             }
 
             updateMetrics();
         };
 
+        // 스크롤바를 끄는 동안 위치를 바꾸면 끌기와 번갈아 움직여 떨리므로, 놓을 때까지 고정하지 않는다.
+        const onPointerDown = (event) => {
+            if (state.destroyed || event.button !== 0) return;
+            state.pointerHeld = true;
+            state.scrollbarHeld = event.target === scroller;
+            state.pointerStartTop = scroller.scrollTop;
+            state.pointerStartSticky = state.sticky;
+            syncAnchoring();
+            cancelScheduledPin();
+        };
+
+        const onPointerRelease = () => {
+            if (state.destroyed || !state.pointerHeld) return;
+            state.pointerHeld = false;
+            state.scrollbarHeld = false;
+
+            const distance = this.distanceFromBottom(scroller);
+            if (distance <= 1) {
+                follow();
+            } else if (
+                state.userDetached
+                && distance <= this.BOTTOM_THRESHOLD
+                && (state.pointerStartSticky || scroller.scrollTop > state.pointerStartTop + 1)
+            ) {
+                follow();
+            }
+
+            syncAnchoring();
+            updateMetrics();
+            schedulePin();
+        };
+
         const pinToBottom = () => {
             state.raf = 0;
-            if (state.destroyed || !state.sticky || !scroller.isConnected) return;
+            if (state.destroyed || !state.sticky || state.pointerHeld || !scroller.isConnected) return;
 
             if (this.distanceFromBottom(scroller) <= 1) {
                 updateMetrics();
@@ -108,21 +224,19 @@ export class ChatScrollKeeper {
             state.releaseRaf = requestAnimationFrame(() => {
                 state.releaseRaf = 0;
                 state.adjusting = false;
-                if (this.distanceFromBottom(scroller) <= 1) {
-                    state.sticky = true;
-                    state.userDetached = false;
-                }
+                if (this.distanceFromBottom(scroller) <= 1) follow();
                 updateMetrics();
             });
         };
 
-        const schedulePin = () => {
-            if (state.destroyed || state.raf || !state.sticky) return;
+        function schedulePin() {
+            if (state.destroyed || state.raf || !state.sticky || state.wheelHoldTimer || state.pointerHeld) return;
             state.raf = requestAnimationFrame(pinToBottom);
-        };
+        }
 
         const onResize = () => {
             if (state.destroyed) return;
+            markContentChanged();
             const previousBottom = Math.max(
                 0,
                 state.previousScrollHeight - state.previousClientHeight
@@ -133,21 +247,32 @@ export class ChatScrollKeeper {
             const isAtBottom = this.distanceFromBottom(scroller) <= 1;
 
             if (isAtBottom) {
-                state.sticky = true;
-                state.userDetached = false;
+                follow();
             } else if (!state.userDetached && (state.sticky || wasAtBottom)) {
-                state.sticky = true;
+                setSticky(true);
             }
 
             updateMetrics();
-            schedulePin();
+            if (state.wheelHoldTimer) return;
+
+            // 앵커링이 꺼져 있어 다음 장면으로 미루면 밀린 화면이 한 장면 보인다.
+            cancelScheduledPin();
+            pinToBottom();
         };
+
+        syncAnchoring();
 
         const observer = new ResizeObserver(onResize);
         observer.observe(log);
         observer.observe(scroller);
+        const contentObserver = new MutationObserver(markContentChanged);
+        contentObserver.observe(log, { childList: true, subtree: true });
         scroller.addEventListener("scroll", onScroll, { passive: true });
         scroller.addEventListener("wheel", onWheel, { passive: true });
+        scroller.addEventListener("pointerdown", onPointerDown, { passive: true });
+        window.addEventListener("pointerup", onPointerRelease, true);
+        window.addEventListener("pointercancel", onPointerRelease, true);
+        window.addEventListener("blur", onPointerRelease);
 
         this.states.set(app, {
             app,
@@ -155,8 +280,12 @@ export class ChatScrollKeeper {
             scroller,
             state,
             observer,
+            contentObserver,
             onScroll,
             onWheel,
+            onPointerDown,
+            onPointerRelease,
+            follow,
             schedulePin
         });
 
@@ -168,12 +297,20 @@ export class ChatScrollKeeper {
         if (!entry) return;
 
         entry.state.destroyed = true;
+        entry.scroller.style.overflowAnchor = "";
         entry.observer.disconnect();
+        entry.contentObserver.disconnect();
         entry.scroller.removeEventListener("scroll", entry.onScroll);
         entry.scroller.removeEventListener("wheel", entry.onWheel);
+        entry.scroller.removeEventListener("pointerdown", entry.onPointerDown);
+        window.removeEventListener("pointerup", entry.onPointerRelease, true);
+        window.removeEventListener("pointercancel", entry.onPointerRelease, true);
+        window.removeEventListener("blur", entry.onPointerRelease);
 
         if (entry.state.raf) cancelAnimationFrame(entry.state.raf);
         if (entry.state.releaseRaf) cancelAnimationFrame(entry.state.releaseRaf);
+        if (entry.state.contentRaf) cancelAnimationFrame(entry.state.contentRaf);
+        if (entry.state.wheelHoldTimer) clearTimeout(entry.state.wheelHoldTimer);
 
         this.states.delete(app);
     }
@@ -190,10 +327,7 @@ export class ChatScrollKeeper {
         }
         if (!entry) return false;
 
-        if (force) {
-            entry.state.sticky = true;
-            entry.state.userDetached = false;
-        }
+        if (force) entry.follow();
         entry.schedulePin();
         return true;
     }
@@ -202,6 +336,12 @@ export class ChatScrollKeeper {
         const entry = this.states.get(app);
         if (!entry) return undefined;
         return entry.state.sticky && !entry.state.userDetached;
+    }
+
+    static isInteracting(app) {
+        const state = this.states.get(app)?.state;
+        if (!state) return false;
+        return state.pointerHeld || performance.now() - state.movedAt < this.SETTLE_MS;
     }
 
     static distanceFromBottom(scroller) {

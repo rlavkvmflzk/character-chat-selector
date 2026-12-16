@@ -1,0 +1,201 @@
+.chat-sidebar #chat-controls:has(> .ccs4-picker:not([hidden])) {
+    flex-wrap: wrap;
+    row-gap: 6px;
+}
+
+.ccs4-picker, .ccs4-picker-panel {
+    --ccs4-accent: #edbe78;
+    --ccs4-stroke: color-mix(in srgb, var(--ccs4-line) 68%, transparent);
+    box-sizing: border-box;
+    color: var(--ccs4-fg);
+    font: 400 var(--font-size-14, 14px)/1.25 var(--font-body, sans-serif);
+    pointer-events: auto;
+}
+
+.ccs4-picker {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1 0 100%;
+    order: 99;
+    min-width: 0;
+    max-width: 100%;
+    background: var(--ccs4-bg);
+    border: 1px solid var(--ccs4-stroke);
+    border-radius: 5px;
+    padding: 2px;
+}
+
+:is(.ccs4-picker, .ccs4-picker-panel) button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: inherit;
+    font: inherit;
+    min-height: 0;
+    width: auto;
+    height: 28px;
+    min-width: 0;
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+    border-radius: 4px;
+    padding: 0 6px;
+    margin: 0;
+    cursor: pointer;
+}
+
+:is(.ccs4-picker, .ccs4-picker-panel) button i { margin: 0; }
+:is(.ccs4-picker, .ccs4-picker-panel) button:disabled { opacity: 0.33; cursor: default; }
+:is(.ccs4-picker, .ccs4-picker-panel) button:enabled:hover,
+.ccs4-picker .ccs4-trigger[aria-expanded="true"] { background: var(--ccs4-hover); }
+:is(.ccs4-picker, .ccs4-picker-panel) button:focus-visible {
+    outline: 1px solid var(--ccs4-accent);
+    outline-offset: -1px;
+}
+
+:is(.ccs4-picker, .ccs4-picker-panel) .ccs4-tool { flex: 0 0 28px; font-size: 13px; }
+.ccs4-picker .ccs4-trigger { flex: 1; padding-inline-start: 2px; }
+.ccs4-picker .ccs4-trigger i { opacity: 0.7; font-size: 11px; }
+.ccs4-picker .ccs4-trigger[aria-expanded="true"] i { transform: rotate(180deg); }
+.ccs4-picker .ccs4-trigger img, .ccs4-choice img {
+    flex: none;
+    object-fit: cover;
+    object-position: center 20%;
+    border: 0;
+    border-radius: 4px;
+    width: 24px;
+    height: 24px;
+}
+
+:is(.ccs4-picker, .ccs4-picker-panel) :is(strong, small, span) {
+    display: block;
+    min-width: 0;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+:is(.ccs4-picker, .ccs4-picker-panel) strong {
+    flex: 1;
+    font-weight: 600;
+    text-align: start;
+}
+
+.ccs4-picker .ccs4-return {
+    max-width: 40%;
+    font-size: 12px;
+    border-inline-start: 1px solid var(--ccs4-stroke);
+}
+
+.ccs4-picker small { color: var(--ccs4-accent); font-size: 11px; max-width: 32%; }
+.ccs4-picker .ccs4-trigger small:empty { display: none; }
+#chat-notifications .ccs4-picker {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 6px);
+    flex-direction: column;
+    width: 34px;
+    max-width: none;
+}
+
+#chat-notifications .ccs4-picker button { padding: 0; width: 28px; max-width: 100%; flex: 0 0 28px; }
+#chat-notifications .ccs4-picker :is(.ccs4-trigger i, strong, small, span) { display: none; }
+
+.ccs4-picker-panel {
+    position: fixed;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 10000;
+    gap: 7px;
+    padding: 9px;
+    min-width: 0;
+    max-width: calc(100vw - 16px);
+    background: var(--ccs4-bg);
+    backdrop-filter: blur(18px) brightness(0.7);
+    border: 1px solid var(--ccs4-line);
+    border-radius: 8px;
+    box-shadow: 0 10px 32px #0007, 0 2px 7px #0006;
+}
+
+.ccs4-picker-panel .ccs4-search {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 6px;
+    min-width: 0;
+    border: 1px solid var(--ccs4-stroke);
+    border-radius: 5px;
+    padding: 2px 2px 2px 10px;
+    background: var(--ccs4-hover);
+}
+
+.ccs4-search:focus-within { border-color: var(--ccs4-accent); }
+.ccs4-picker-panel .ccs4-search input {
+    flex: 1;
+    color: inherit;
+    font: inherit;
+    height: 28px;
+    border: 0;
+    min-width: 0;
+    box-shadow: none;
+    outline: none;
+    background: transparent;
+}
+
+.ccs4-search input::placeholder { color: inherit; opacity: 0.65; }
+.ccs4-picker-panel .ccs4-tabs { display: flex; gap: 3px; flex: none; }
+.ccs4-picker-panel .ccs4-tabs button { flex: 1 1 auto; font-size: 13px; }
+.ccs4-picker-panel [aria-pressed="true"] { color: var(--ccs4-accent); }
+.ccs4-picker-panel .ccs4-tabs [aria-pressed="true"] { background: var(--ccs4-hover); font-weight: 600; }
+.ccs4-picker-panel[data-mode="auto"] :is(.ccs4-search, .ccs4-tabs) { display: none; }
+.ccs4-picker-panel p { margin: 0; padding: 5px; font-size: 13px; line-height: 1.45; opacity: 0.82; }
+.ccs4-picker-panel .ccs4-hint { flex: none; }
+
+.ccs4-options {
+    position: relative;
+    min-height: 0;
+    overflow: hidden auto;
+    overflow-anchor: none;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+
+.ccs4-options .ccs4-row { display: flex; align-items: center; height: 44px; gap: 3px; }
+.ccs4-options .ccs4-choice { height: 42px; flex: 1; gap: 9px; padding: 4px 6px; }
+.ccs4-options .ccs4-choice img { width: 32px; height: 32px; }
+.ccs4-choice .ccs4-identity { flex: 1; text-align: start; }
+.ccs4-choice small { font-size: 12px; font-weight: 400; opacity: 0.72; }
+.ccs4-choice small:empty { display: none; }
+.ccs4-choice.is-current i { color: var(--ccs4-accent); font-size: 12px; }
+.ccs4-row.is-active .ccs4-choice, .ccs4-row .ccs4-capturing { background: var(--ccs4-hover); }
+.ccs4-choice kbd {
+    background: transparent;
+    color: inherit;
+    border: 1px solid var(--ccs4-stroke);
+    box-shadow: none;
+    font-size: 11px;
+    font-family: inherit;
+    border-radius: 4px;
+    padding: 2px 5px;
+    white-space: nowrap;
+}
+.ccs4-capturing kbd { color: var(--ccs4-accent); border-color: currentColor; }
+
+.ccs4-picker-preview {
+    position: fixed;
+    width: 150px;
+    height: 150px;
+    z-index: 10001;
+    object-fit: contain;
+    pointer-events: none;
+    background: #17151c;
+    border: 1px solid #ffffff42;
+    border-radius: 8px;
+    box-shadow: 0 6px 20px #0007;
+}
+
+.ccs4-picker[hidden], .ccs4-picker-panel[hidden], .ccs4-picker-preview[hidden],
+.ccs4-picker [hidden], .ccs4-picker-panel [hidden] { display: none; }

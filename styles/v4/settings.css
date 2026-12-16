@@ -1,0 +1,204 @@
+.application.ccs4-settings {
+    min-width: min(410px, 100vw);
+    min-height: min(400px, 95vh);
+    --ccs4-line: color-mix(in srgb, var(--color-text-primary) 16%, transparent);
+    --ccs4-accent: color-mix(in srgb, var(--color-warm-1) 64%, var(--color-text-primary));
+}
+
+.ccs4-settings .window-content {
+    container: ccs4-config / inline-size;
+    padding: 0;
+}
+
+.ccs4-config {
+    flex: 1;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    min-height: 0;
+    color: var(--color-text-primary);
+    font: var(--font-size-14) / 1.4 var(--font-primary);
+}
+
+.ccs4-config [hidden] { display: none; }
+
+.ccs4-settings-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 6px 14px 0;
+    border-bottom: 1px solid var(--ccs4-line);
+    background: rgb(0 0 0 / 6%);
+}
+
+.ccs4-settings-tabs button {
+    height: auto;
+    min-height: 42px;
+    line-height: 1.25;
+    white-space: normal;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-weight: 500;
+}
+
+.ccs4-settings-tabs button[aria-selected=true] {
+    color: var(--color-text-emphatic);
+    border-bottom-color: var(--ccs4-accent);
+    background: linear-gradient(transparent, color-mix(in srgb, var(--ccs4-accent) 10%, transparent));
+}
+
+.ccs4-settings-tabs button[aria-selected=true] i { color: var(--ccs4-accent); }
+
+.ccs4-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(32%, 290px);
+    grid-template-rows: minmax(0, 1fr);
+}
+
+.ccs4-panel, .ccs4-preview {
+    min-width: 0;
+    padding: 20px 22px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+}
+
+.ccs4-config h3 {
+    font: 650 var(--font-size-15) / 1.4 var(--font-primary);
+    color: var(--color-text-emphatic);
+    border: 0;
+    margin: 0 0 7px;
+}
+
+.ccs4-group + .ccs4-group {
+    border-top: 1px solid var(--ccs4-line);
+    padding-top: 18px;
+    margin-top: 17px;
+}
+
+.ccs4-group p {
+    font-size: var(--font-size-13);
+    color: var(--color-text-secondary);
+    margin: 0;
+    grid-column: 1 / -1;
+}
+
+.ccs4-setting {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 45%;
+    align-items: center;
+    gap: 4px 16px;
+    padding: 7px 0;
+}
+
+.ccs4-setting label { overflow-wrap: anywhere; }
+.ccs4-setting :is(input, select, file-picker) { min-width: 0; }
+.ccs4-setting input[type=checkbox] { justify-self: end; margin: 0; }
+.ccs4-setting:has(input[type=checkbox]) { grid-template-columns: minmax(0, 1fr) auto; }
+.ccs4-setting.ccs4-wide { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.ccs4-setting.ccs4-inactive { opacity: 0.56; }
+.ccs4-setting input[aria-invalid=true] { outline: 2px solid var(--color-level-error, #f84d4d); }
+
+.ccs4-color, .ccs4-range {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.ccs4-color input[type=color] { flex: 0 0 36px; height: 30px; padding: 2px; }
+.ccs4-color input[type=text] { max-width: 8.5em; font-family: monospace; text-transform: uppercase; }
+.ccs4-range input { flex: 1; }
+.ccs4-range output { min-width: 4em; text-align: end; font-variant-numeric: tabular-nums; }
+.ccs4-config .ccs4-hotkeys { margin: 8px 0 0 auto; }
+
+.ccs4-preview {
+    padding: 20px 16px;
+    border-left: 1px solid var(--ccs4-line);
+    background: rgb(0 0 0 / 9%);
+}
+
+.ccs4-preview h3 { margin-bottom: 16px; }
+.ccs4-preview h3 i { margin-right: 5px; color: var(--ccs4-accent); }
+.ccs4-sample, .ccs4-sample-list { border-radius: 6px; overflow-wrap: anywhere; }
+
+.ccs4-sample {
+    border: 2px solid var(--ccs4-sample-border);
+    padding: 14px;
+    color: #28251e;
+    background: #ede6d8;
+}
+
+.ccs4-sample header { display: flex; align-items: center; flex-wrap: wrap; row-gap: 5px; }
+.ccs4-sample [data-sample-portrait] { display: inline-flex; }
+.ccs4-sample p { margin: 9px 0 0; }
+.ccs4-sample ruby { line-height: 1.8; }
+.ccs4-sample rt { color: var(--ccs4-sample-ruby); font-size: var(--ccs4-sample-ruby-size); }
+
+.ccs4-sample-list {
+    margin-top: 18px;
+    padding: 4px;
+    border: 1px solid var(--ccs4-sample-outline);
+    background: var(--ccs4-sample-bg);
+    color: var(--ccs4-sample-text);
+}
+
+.ccs4-sample-list > div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px;
+    border-radius: 4px;
+}
+
+.ccs4-sample-list > div:last-child { background: var(--ccs4-sample-hover); }
+.ccs4-sample-list img { object-fit: cover; width: 26px; height: 26px; border-radius: 50%; }
+.ccs4-sample-list i.fa-user { flex: 0 0 26px; text-align: center; }
+.ccs4-sample-list i.fa-check { margin-inline-start: auto; }
+
+.ccs4-footer {
+    border-top: 1px solid var(--ccs4-line);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 13px 20px;
+}
+
+.ccs4-config :is(.ccs4-hotkeys, .ccs4-footer button) {
+    width: auto;
+    height: auto;
+    min-height: 32px;
+    line-height: 1.35;
+    padding: 5px 12px;
+}
+
+.ccs4-footer [data-action=reset] { margin-right: auto; background: transparent; border-color: transparent; }
+.ccs4-footer [data-dirty] { font-size: var(--font-size-12); color: var(--ccs4-accent); }
+.ccs4-footer [data-action=save] { min-width: 96px; }
+.ccs4-footer [data-action=save]:enabled {
+    background: var(--color-warm-1);
+    border-color: var(--color-warm-1);
+    color: #201a13;
+    font-weight: 650;
+}
+
+@container ccs4-config (max-width: 680px) {
+    .ccs4-settings-tabs { padding-inline: 4px; }
+    .ccs4-settings-tabs i, .ccs4-footer [data-dirty] { display: none; }
+    .ccs4-panel { padding: 16px; }
+    .ccs4-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 27%); }
+    .ccs4-preview {
+        display: flex;
+        align-items: start;
+        gap: 12px;
+        border: 0;
+        border-top: 1px solid var(--ccs4-line);
+        padding: 10px 14px;
+    }
+    .ccs4-preview h3 { display: none; }
+    .ccs4-sample, .ccs4-sample-list { margin: 0; flex: 1; padding: 7px; }
+    .ccs4-footer { padding: 8px; }
+    .ccs4-config .ccs4-footer button { padding-inline: 6px; }
+}

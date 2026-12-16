@@ -57,6 +57,13 @@ export class ChatOptimizer {
                 this.schedulePrune(1000);
                 return;
             }
+
+            // 파이어폭스는 스크롤이 이어지는 중에 위쪽 채팅을 지우면 지운 높이만큼 위치가 한 번 더 올라간다.
+            if (ChatScrollKeeper.isInteracting(this)) {
+                this.schedulePrune(ChatScrollKeeper.SETTLE_MS);
+                return;
+            }
+
             this.renderingQueue.add(async () => {
                 const count = log.childElementCount;
                 const toRemove = [...log.children].slice(0, count - max);
@@ -273,8 +280,14 @@ export class ChatOptimizer {
                 .forEach((r, i) => r.classList.toggle("expanded", expanded[i]));
             replacement.hidden = existing.hidden;
             replacement.style.opacity = existing.style.opacity;
-            existing.replaceChildren(...replacement.childNodes);
-            existing.className = replacement.className;
+            const scroller = existing.closest(".chat-scroll");
+            const scrollTop = scroller?.scrollTop;
+            const scrollLeft = scroller?.scrollLeft;
+            existing.replaceWith(replacement);
+            if (scroller) {
+                scroller.scrollTop = scrollTop;
+                scroller.scrollLeft = scrollLeft;
+            }
         };
 
         Hooks.on("closeApplicationV2", (app) => {

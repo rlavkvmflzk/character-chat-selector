@@ -1109,6 +1109,7 @@ export class ChatSelector {
         img.src = imgSrc;
         img.classList.add('chat-portrait');
         portraitContainer.appendChild(img);
+        this._setEnergyLayers(portraitContainer, useGlow);
 
         const userColorToUse = (author?.color || '#4b4a44');
         const primaryColor = useUserColor ? userColorToUse : customBorderColor;
@@ -1149,6 +1150,30 @@ export class ChatSelector {
         });
 
         return portraitContainer;
+    }
+
+    // 빛을 각도 변수로 돌리면 초상마다 매 장면 다시 그려야 해서, 고정된 그라디언트 층을 transform 으로 돌린다.
+    static _setEnergyLayers(container, enabled) {
+        container.querySelectorAll(':scope > .ccs-energy').forEach((layer) => layer.remove());
+        if (!enabled) {
+            this._energyObserver?.unobserve(container);
+            container.classList.remove('ccs-energy-live');
+            return;
+        }
+        const layers = ['ccs-energy-bloom', 'ccs-energy-ring'].map((name) => {
+            const layer = document.createElement('span');
+            layer.className = `ccs-energy ${name}`;
+            const spin = document.createElement('span');
+            spin.className = 'ccs-energy-spin';
+            layer.appendChild(spin);
+            return layer;
+        });
+        container.prepend(...layers);
+        // 돌아가는 층은 초상마다 GPU 층을 만들어서, 화면 근처에 있는 초상만 돌린다.
+        this._energyObserver ??= new IntersectionObserver((entries) => {
+            for (const entry of entries) entry.target.classList.toggle('ccs-energy-live', entry.isIntersecting);
+        }, { rootMargin: '100px' });
+        this._energyObserver.observe(container);
     }
 
 static _applyCommonStyles(html, message, portraitContainer) {

@@ -1,0 +1,81 @@
+<div class="ccs4-config" data-ccs-settings>
+    <nav class="ccs4-settings-tabs" role="tablist" aria-label="{{localize 'CHATSELECTOR.V4.Settings.Title'}}">
+        {{#each tabs}}
+        <button type="button" role="tab" id="ccs4-tab-{{name}}" data-panel="{{name}}" data-action="selectPanel"
+                aria-controls="ccs4-panel-{{name}}" aria-selected="{{#if active}}true{{else}}false{{/if}}"
+                tabindex="{{#if active}}0{{else}}-1{{/if}}">
+            <i class="fa-solid fa-{{icon}}" aria-hidden="true"></i>{{label}}
+        </button>
+        {{/each}}
+    </nav>
+    <div class="ccs4-body">
+        {{#each tabs}}
+        <section class="ccs4-panel" role="tabpanel" id="ccs4-panel-{{name}}" aria-labelledby="ccs4-tab-{{name}}"
+                 data-scroll="{{name}}" tabindex="0" {{#unless active}}hidden{{/unless}}>
+            {{#each sections}}
+            <section class="ccs4-group">
+                <h3>{{title}}</h3>
+                {{#each fields}}
+                <div class="ccs4-setting{{#if wide}} ccs4-wide{{/if}}" data-setting="{{key}}">
+                    <label for="ccs4-{{key}}">{{label}}</label>
+                    {{#if checkbox}}
+                    <input id="ccs4-{{key}}" name="{{key}}" type="checkbox" {{#if value}}checked{{/if}}>
+                    {{else if options}}
+                    <select id="ccs4-{{key}}" name="{{key}}">
+                        {{#each options}}
+                        <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+                        {{/each}}
+                    </select>
+                    {{else if color}}
+                    <div class="ccs4-color">
+                        <input type="color" data-rgb="{{key}}" value="{{rgb}}" aria-label="{{label}}">
+                        <input id="ccs4-{{key}}" type="text" name="{{key}}" value="{{value}}" maxlength="9" spellcheck="false" autocomplete="off">
+                    </div>
+                    {{else if slider}}
+                    <div class="ccs4-range">
+                        <input id="ccs4-{{key}}" type="range" name="{{key}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}">
+                        <output for="ccs4-{{key}}"></output>
+                    </div>
+                    {{else if file}}
+                    <file-picker id="ccs4-{{key}}" name="{{key}}" type="audio" value="{{value}}"></file-picker>
+                    {{else}}
+                    <input id="ccs4-{{key}}" name="{{key}}" value="{{value}}" type="text" autocomplete="off" spellcheck="false">
+                    {{/if}}
+                    {{#if hint}}<p>{{hint}}</p>{{/if}}
+                </div>
+                {{/each}}
+                {{#if hotkeys}}
+                <button type="button" class="ccs4-hotkeys" data-action="hotkeys">
+                    <i class="fa-solid fa-keyboard" aria-hidden="true"></i>{{localize 'CHATSELECTOR.ConfigureHotkeys'}}
+                </button>
+                {{/if}}
+            </section>
+            {{/each}}
+            {{#if logNote}}
+            <section class="ccs4-group">
+                <h3>{{localize 'CHATSELECTOR.V4.Settings.Log'}}</h3>
+                <p>{{localize 'CHATSELECTOR.V4.Settings.LogNote'}}</p>
+            </section>
+            {{/if}}
+        </section>
+        {{/each}}
+        <aside class="ccs4-preview" data-preview data-scroll="preview">
+            <h3><i class="fa-regular fa-eye" aria-hidden="true"></i> {{localize 'CHATSELECTOR.V4.Settings.Preview'}}</h3>
+            <div class="ccs4-sample">
+                <header><span data-sample-portrait></span><strong>{{userName}}</strong></header>
+                <p>{{localize 'CHATSELECTOR.V4.Settings.Example'}}</p>
+                <ruby>物語<rt>ものがたり</rt></ruby>
+            </div>
+            <div class="ccs4-sample-list" data-sample-list>
+                <div><i class="fa-solid fa-user" aria-hidden="true"></i>{{localize 'CHATSELECTOR.Default'}}</div>
+                <div><img src="{{avatar}}" alt=""><span>{{userName}}</span><i class="fa-solid fa-check" aria-hidden="true"></i></div>
+            </div>
+        </aside>
+    </div>
+    <footer class="ccs4-footer">
+        <button type="button" data-action="reset"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>{{localize 'CHATSELECTOR.V4.Settings.Reset'}}</button>
+        <span role="status" data-dirty hidden>{{localize 'CHATSELECTOR.V4.Settings.Changed'}}</span>
+        <button type="button" data-action="cancel">{{localize 'CHATSELECTOR.Cancel'}}</button>
+        <button type="button" data-action="save"><i class="fa-solid fa-check" aria-hidden="true"></i>{{localize 'CHATSELECTOR.Save'}}</button>
+    </footer>
+</div>

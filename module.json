@@ -21,17 +21,13 @@
       "requires": [] 
     },
     "esmodules": [
-      "scripts/module.js",
-      "scripts/chatSelector.js",
-      "scripts/hpTintEffect.js",
-      "scripts/dnd5ePortraitHandler.js",
-      "scripts/hotkeyManager.js",
-      "scripts/chatEditor.js",
-      "scripts/rubyTextHandler.js",
-      "scripts/chatAutocomplete.js"
+      "scripts/v4/main.js"
     ],
     "styles": [
-      "styles/chatSelector.css"
+      "styles/v4/picker.css",
+      "styles/v4/presentation.css",
+      "styles/v4/settings.css",
+      "styles/v4/text.css"
     ],
     "languages": [
       {
