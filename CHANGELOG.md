@@ -1,14 +1,19 @@
-## Unreleased
+## [4.0.0] - 2026-12-17
 
-### 🐛 Bug Fixes
-- Fixed Midi-QOL damage cards ignoring the selected multiplier or leaving their displayed HP unchanged after a message update with chat optimization enabled.
-- Fixed chat sometimes not following new messages after the mouse wheel was nudged up and straight back down, or rolled up while the chat log did not move (such as Ctrl+wheel zoom or scrolling inside a message).
-- Fixed bottom tracking sometimes staying off after scrolling back down to the bottom when browser zoom or display scaling was not 100%.
-- Fixed chat sometimes no longer following new messages in D&D5e when a long speaker name changed between one and two lines as the message times updated.
-- Fixed chat sometimes no longer following new messages in D&D5e when a chat card was clicked while another card was updating or changing height. Following now turns off only when you scroll up yourself or something jumps to an older message.
-- Fixed chat no longer following new messages after the scrollbar was nudged slightly up from the bottom and released.
-- Fixed chat sometimes jumping toward the top in Firefox when scrolling back down to the bottom after reading older messages, with chat optimization enabled.
-- Fixed the chat jittering for users with **Use Energy Border** enabled. The rotating energy is now turned by the GPU instead of being repainted every frame, and only portraits near the visible part of the screen keep rotating.
+### Speaker selection and editing
+- Search actors by name and star the ones you use most. The picker remembers your last tab for each user and world in this browser.
+- Set or clear hotkeys in the picker. After speaking under a temporary name with `/as`, you can return to your previous character with one click.
+- Right-click a message to edit its text or HTML. Text edits keep the existing formatting, and edited whispers keep their recipients.
+
+### Changes for existing users
+- Character sheets and other modules keep their own speakers. Chat macros can still switch speakers with `/c`, `!` and `/as`.
+- In Foundry V14, with the default speaker and Public as Character selected, you speak as yourself when no token is selected. Selecting a token switches back to that token.
+- Foundry now manages chat history. CCS keeps your old chat optimization settings but no longer applies them.
+
+### Fixes
+- Chat follows new messages as D&D5e cards change height. Scrolling up keeps your place while images load, and scrolling back to the bottom resumes tracking.
+- Fixed a problem with chat optimization that could prevent individual Midi-QOL damage controls from updating HP after a card refresh.
+- Updated chat notifications expire on time. Animated portrait borders pause away from the visible part of the log to reduce stuttering.
 
 ## 📢 Update: Character Chat Selector v3.5.1
 
