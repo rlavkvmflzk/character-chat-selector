@@ -459,6 +459,119 @@ test('여러 문단의 감정 표현은 화자와 첫 문장을 같은 줄에 �
 });
 
 for (const [name, engine, path] of [['Chromium', chromium, executablePath], ['Firefox', firefox, firefoxPath]]) {
+    test(name + '에서 같은 프레임에 대상 표시가 10px 줄었다 돌아와도 하단만 보정한다', {
+        skip: engine && path ? false : '로컬 Playwright 및 ' + name + ' 필요'
+    }, async t => {
+        const page = await openPage(t, engine, path);
+        const result = await page.evaluate(async () => {
+            const { registerReading } = await import('/presentation/reading.js');
+            const hooks = {};
+            const stop = registerReading((key, fn) => { hooks[key] = fn; });
+            const element = document.body.appendChild(document.createElement('div'));
+            element.innerHTML = '<style>section[visible]{height:10px}</style>'
+                + '<div class="chat-scroll" style="height:300px;overflow:auto"><div class="chat-log">'
+                + '<div style="height:3000px"></div><section visible></section><div style="height:200px"></div></div></div>';
+            const scroll = element.querySelector('.chat-scroll');
+            const targets = element.querySelector('section');
+            const gap = () => scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop;
+            const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+            hooks.renderChatLog({ element });
+            scroll.scrollTop = scroll.scrollHeight;
+            await frame();
+            await frame();
+            const start = scroll.scrollTop;
+            targets.removeAttribute('visible');
+            const clamped = start - scroll.scrollTop;
+            targets.setAttribute('visible', '');
+            const lost = gap();
+            await frame();
+            await frame();
+            await frame();
+            const end = gap();
+            scroll.dispatchEvent(new WheelEvent('wheel', { deltaY: -1 }));
+            scroll.scrollTop -= 10;
+            const reading = scroll.scrollTop;
+            await frame();
+            targets.removeAttribute('visible');
+            void scroll.scrollHeight;
+            targets.setAttribute('visible', '');
+            await frame();
+            await frame();
+            await frame();
+            const moved = scroll.scrollTop - reading;
+            stop();
+            return { clamped, lost, end, moved };
+        });
+        assert.deepEqual(result, { clamped: 10, lost: 10, end: 0, moved: 0 });
+    });
+
+    test(name + '에서 화면 밖 카드 높이와 창 너비 변경을 반영하고 스타일과 관찰을 정리한다', {
+        skip: engine && path ? false : '로컬 Playwright 및 ' + name + ' 필요'
+    }, async t => {
+        const page = await openPage(t, engine, path);
+        const result = await page.evaluate(async () => {
+            const { registerReading } = await import('/presentation/reading.js');
+            const hooks = {};
+            const stop = registerReading((key, fn) => { hooks[key] = fn; });
+            const element = document.body.appendChild(document.createElement('div'));
+            element.innerHTML = '<div class="chat-scroll" style="height:480px;width:500px;overflow:auto">'
+                + '<ol class="chat-log" style="margin:0;padding:0;list-style:none"></ol></div>';
+            const s = element.firstChild, log = s.firstChild;
+            const frames = async () => {
+                for (let i = 0; i < 7; i++) await new Promise(requestAnimationFrame);
+            };
+            const card = () => {
+                const row = document.createElement('li');
+                row.className = 'chat-message';
+                row.innerHTML = '<div style="height:100px"></div>';
+                return row;
+            };
+            const rows = Array.from({ length: 275 }, card);
+            const long = rows[7];
+            long.firstChild.style.cssText = 'font:16px/20px monospace;word-break:break-all';
+            long.firstChild.textContent = 'word '.repeat(44);
+            rows[8].style.contentVisibility = 'visible';
+            log.append(...rows);
+            const app = { element };
+            s.scrollTop = s.scrollHeight;
+            hooks.renderChatLog(app);
+            hooks.renderChatLog(app);
+            await frames();
+            const initial = long.offsetHeight;
+            const cached = rows[11].style.contentVisibility;
+            const last = rows.at(-1).style.contentVisibility;
+            const old = rows[10];
+            old.replaceWith(card());
+            rows[11].firstChild.style.height = '500px';
+            await frames();
+            const grown = rows[11].offsetHeight;
+            s.style.width = '280px';
+            await frames();
+            const narrow = long.offsetHeight;
+            const gap = s.scrollHeight - s.scrollTop - s.clientHeight;
+            const top = () => rows[140].getBoundingClientRect().top - s.getBoundingClientRect().top;
+            s.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 }));
+            s.scrollTop += top();
+            await frames();
+            const seek = top();
+            s.style.width = '500px';
+            await frames();
+            const widened = top();
+            rows[12].style.setProperty('content-visibility', 'hidden', 'important');
+            rows[13].style.containIntrinsicBlockSize = '555px';
+            hooks.closeChatLog(app);
+            await frames();
+            stop();
+            return { initial, narrow, cached, last, grown, gap, seek, widened, removed: old.style.contentVisibility,
+                preexisting: rows[8].style.contentVisibility, owned: rows[11].style.contentVisibility,
+                later: rows[12].style.contentVisibility, other: rows[13].style.containIntrinsicBlockSize };
+        });
+        assert.ok(result.narrow > result.initial);
+        const { initial, narrow, ...checks } = result;
+        assert.deepEqual(checks, { cached: 'auto', last: '', grown: 500, gap: 0, seek: 0, widened: 0,
+            removed: '', preexisting: 'visible', owned: '', later: 'hidden', other: '555px' });
+    });
+
     test(name + '에서 하단 근처와 이미지 로딩 중에 올린 위치를 지키고 직접 맨 아래로 가면 다시 따라간다', {
         skip: engine && path ? false : '로컬 Playwright 및 ' + name + ' 필요'
     }, async t => {
@@ -475,7 +588,7 @@ for (const [name, engine, path] of [['Chromium', chromium, executablePath], ['Fi
             const bottom = () => scroll.scrollHeight - scroll.clientHeight;
             const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
             const jump = () => { scroll.scrollTop = bottom(); };
-            element.lastElementChild.addEventListener('click', jump);
+            element.lastElementChild.addEventListener('click', () => app.scrollBottom());
             window.game = { messages: new Map() };
             const append = () => {
                 const row = document.createElement('div');
@@ -492,13 +605,12 @@ for (const [name, engine, path] of [['Chromium', chromium, executablePath], ['Fi
                 return scroll.scrollTop;
             };
             jump();
-            const app = { element, isAtBottom: true };
+            const app = { element, isAtBottom: true, scrollBottom: async () => jump() };
             hooks.renderChatLog(app);
             await frame();
             const near = await up(45);
             append();
-            await Promise.resolve();
-            jump();
+            await app.scrollBottom();
             await frame();
             const moved = [scroll.scrollTop - near];
             for (const type of ['load', 'error']) {
@@ -511,7 +623,7 @@ for (const [name, engine, path] of [['Chromium', chromium, executablePath], ['Fi
                 const reading = await up(630);
                 img.dispatchEvent(new Event(type));
                 await pending;
-                jump();
+                await app.scrollBottom();
                 await frame();
                 moved.push(scroll.scrollTop - reading);
                 app.isAtBottom = true;
@@ -592,6 +704,7 @@ for (const [name, engine, path] of [['Chromium', chromium, executablePath], ['Fi
                 await frame();
                 append(40);
                 await frame();
+                window.dispatchEvent(new PointerEvent('pointerup'));
                 reading.push(scroller.scrollTop - target);
                 scroller.scrollTop = scroller.scrollHeight;
                 await frame();
@@ -609,6 +722,91 @@ for (const [name, engine, path] of [['Chromium', chromium, executablePath], ['Fi
         assert.equal(result.afterToggle, 0);
         assert.deepEqual(result.reading, [0, 0, 0, 0]);
         assert.equal(result.end, 0);
+    });
+
+    test(name + '에서 올려 둔 동안의 자동 내림만 막고 입력 없이 밀린 위치와 내려오는 도중의 새 글은 따라간다', {
+        skip: engine && path ? false : '로컬 Playwright 및 ' + name + ' 필요'
+    }, async t => {
+        const page = await openPage(t, engine, path);
+        const result = await page.evaluate(async () => {
+            const { registerReading } = await import('/presentation/reading.js');
+            const hooks = {};
+            window.game = { messages: new Map() };
+            const element = document.body.appendChild(document.createElement('div'));
+            element.innerHTML = '<div class="chat-scroll" style="height:400px;overflow:auto"><div class="chat-log"></div></div>'
+                + '<button data-action="jumpToBottom" hidden></button>';
+            const [scroller, button] = element.children;
+            const log = scroller.firstElementChild;
+            const append = (height = 70) => {
+                const row = log.appendChild(document.createElement('div'));
+                row.style.height = height + 'px';
+                return row;
+            };
+            for (let i = 0; i < 120; i++) append();
+            class Chat {
+                element = element;
+                async scrollBottom() { scroller.scrollTop = scroller.scrollHeight; }
+            }
+            const app = new Chat();
+            const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+            const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const gap = () => Math.round(scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop);
+            const wheel = deltaY => scroller.dispatchEvent(new WheelEvent('wheel', { deltaY }));
+            const stop = registerReading((key, fn) => { hooks[key] = fn; });
+            hooks.renderChatLog(app);
+            await frame();
+
+            wheel(-15);
+            scroller.scrollTop -= 15;
+            await frame();
+            for (let i = 0; i < 4; i++) {
+                await app.scrollBottom();
+                await frame();
+            }
+            const held = gap();
+            append();
+            await frame();
+            const shown = !button.hidden;
+            element.lastElementChild.addEventListener('click', () => app.scrollBottom(), { once: true });
+            button.click();
+            await frame();
+            const jumped = gap();
+
+            wheel(-40);
+            append();
+            await app.scrollBottom();
+            const waiting = gap();
+            await wait(350);
+            const resumed = gap();
+
+            const rows = Array.from(log.children);
+            for (let i = 0; i < 4; i++) rows.at(-40 - i).style.height = '89px';
+            await frame();
+            const drift = [];
+            for (let i = 0; i < 4; i++) {
+                rows.at(-40 - i).style.height = '70px';
+                rows.at(-2 - i).style.height = '89px';
+                await frame();
+                drift.push(gap());
+            }
+
+            wheel(-300);
+            scroller.scrollTop -= 300;
+            await frame();
+            wheel(300);
+            scroller.scrollTop += 150;
+            await frame();
+            append(120);
+            await frame();
+            scroller.scrollTop += 150;
+            await frame();
+            const returned = gap();
+            stop();
+            return { held, shown, jumped, waiting, resumed, drift, returned, restored: !Object.hasOwn(app, 'scrollBottom') };
+        });
+        assert.deepEqual(result, {
+            held: 15, shown: true, jumped: 0, waiting: 70, resumed: 0, drift: [0, 0, 0, 0], returned: 0, restored: true
+        });
     });
 }
 
@@ -636,7 +834,7 @@ test('본창의 읽던 위치와 팝아웃 하단 추적을 분리하고 옛 메
             const log = scroller.firstElementChild;
             for (let i = 10; i < 35; i++) log.append(row(i));
             scroller.scrollTop = scroller.scrollHeight;
-            const app = { element };
+            const app = { element, scrollBottom: async () => { scroller.scrollTop = scroller.scrollHeight; } };
             hooks.renderChatLog(app);
             hooks.renderChatLog(app);
             return { scroller, log, app };
@@ -648,8 +846,7 @@ test('본창의 읽던 위치와 팝아웃 하단 추적을 분리하고 옛 메
         await frame();
         main.log.append(row(35));
         pop.log.append(row(35));
-        await Promise.resolve();
-        main.scroller.scrollTop = main.scroller.scrollHeight;
+        await main.app.scrollBottom();
         await frame();
         main.log.append(row(6));
         await frame();

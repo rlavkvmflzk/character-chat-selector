@@ -1,3 +1,10 @@
+## [4.1.0] - 2026-12-25
+
+### Chat scrolling
+- Chat keeps your place when you scroll up, even if a new message arrives, Midi-QOL updates a card, or Dice So Nice reveals a roll.
+- The jump-to-bottom button now appears after a short scroll up, even in long chat logs.
+- Chat follows new messages again when you reach the bottom, including when a message arrives on the way down.
+
 ## [4.0.0] - 2026-12-17
 
 ### Speaker selection and editing

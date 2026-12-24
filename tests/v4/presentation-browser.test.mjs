@@ -263,8 +263,10 @@ test('투명한 초상화 안쪽에는 채팅 배경만 보이고 사용자 색�
         const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
         ctx.drawImage(bitmap, 0, 0);
         const color = (x, y) => [...ctx.getImageData(x, y, 1, 1).data].slice(0, 3);
-        return points.map(({ x, y }) => ({
-            center: color(x + 18, y + 18), transparent: color(x + 8, y + 18), border: color(x, y + 18)
+        return points.map(({ x, y, portraitBorder }) => ({
+            center: color(x + 18, y + 18), transparent: color(x + 8, y + 18),
+            // 원의 외곽 픽셀은 배경과 섞일 수 있어 2px 테두리 안쪽을 검사한다.
+            border: color(x + (portraitBorder === 'circle' ? 1 : 0), y + 18)
         }));
     }, { png: image.toString('base64'), points });
     for (const [i, pixel] of pixels.entries()) {
