@@ -2,7 +2,7 @@
     "CHATSELECTOR": {
         "V4": {
             "actorUnavailable": "Este ator não está mais disponível. Verifique o personagem antes de enviar novamente.",
-            "messageMode": "Confira o modo da mensagem antes enviá-la como um personagem temporário.",
+            "messageMode": "Confira o modo da mensagem antes de enviá-la como um personagem temporário.",
             "EditTitle": "Editar Mensagem Enviada",
             "SpeakingAs": "Falando como",
             "EditHTML": "Editar HTML",
